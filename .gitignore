@@ -1,0 +1,5 @@
+work/
+*.vvp
+*.vcd
+*.hex
+__pycache__/
