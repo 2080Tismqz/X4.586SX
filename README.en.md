@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · [English](README.en.md)
 
-An integer-only x86 soft CPU core stripped out of ZYNQ7020-i8086 (v2.6), derived from [ao486](https://github.com/alfikpl/ao486) and tuned for Xilinx 7-series FPGAs (XC7Z020 at 80 MHz). No hardware x87 FPU is included; attach a standalone `i86767` if floating-point hardware is needed.
+An integer-only x86 soft CPU core derived from [ao486](https://github.com/alfikpl/ao486), tuned for Xilinx 7-series FPGAs (XC7Z020 at 80 MHz). No hardware x87 FPU is included; attach a standalone `i86767` if floating-point hardware is needed.
 
 ## Scope and status (v1.0)
 
