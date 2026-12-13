@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · [English](README.en.md)
 
-从 ZYNQ7020-i8086（v2.6）里剥离出来的纯整数 x86 软核，基于 [ao486](https://github.com/alfikpl/ao486) 改写，面向 Xilinx 7 系列 FPGA（XC7Z020，80 MHz）。不含硬件 x87 FPU（需要浮点可另接独立的 `i86767`）。
+基于 [ao486](https://github.com/alfikpl/ao486) 改写的纯整数 x86 软核，面向 Xilinx 7 系列 FPGA（XC7Z020，80 MHz）。不含硬件 x87 FPU（需要浮点可另接独立的 `i86767`）。
 
 ## 为什么停在 v1.0
 
