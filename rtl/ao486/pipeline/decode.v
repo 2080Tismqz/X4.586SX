@@ -61,6 +61,7 @@ module decode(
     
     output      [95:0]  decoder,
     output      [31:0]  dec_eip,
+    output      [3:0]   dec_prefix_count,
     output              dec_operand_32bit,
     output              dec_address_32bit,
     output      [1:0]   dec_prefix_group_1_rep,
@@ -340,7 +341,8 @@ end
 
 //------------------------------------------------------------------------------ eip
 
-assign dec_eip = eip + { 28'd0, dec_consumed };
+assign dec_eip          = eip + { 28'd0, dec_consumed };
+assign dec_prefix_count = prefix_count;
 
 always @(posedge clk) begin
     if(rst_n == 1'b0)                           eip <= `STARTUP_EIP;

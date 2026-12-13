@@ -27,7 +27,7 @@ module bpred_unit #(
     input               dec_operand_32bit,
     input       [39:0]  decoder,
     input       [31:0]  eip,
-    input       [31:0]  dec_eip,
+    input       [3:0]   dec_prefix_count,
 
     // Write-stage resolution & update
     input               wr_br_resolve,
@@ -44,11 +44,11 @@ module bpred_unit #(
 );
 
 // -----------------------------------------------------------------------------
-// CS segment limit check (prevents speculative prefetch past CS limit)
+// Fast 1-LUT CS full-limit check (avoids 32-bit comparator after target adder)
 // -----------------------------------------------------------------------------
-wire [31:0] cs_limit = cs_cache[`DESC_BIT_G] ?
-    { cs_cache[51:48], cs_cache[15:0], 12'hFFF } :
-    { 12'd0, cs_cache[51:48], cs_cache[15:0] };
+wire cs_limit_full = cs_cache[`DESC_BIT_G] ?
+    (&cs_cache[51:48] && &cs_cache[15:0]) :
+    (&cs_cache[15:0]);
 
 // -----------------------------------------------------------------------------
 // 256 x 2-bit BHT (distributed RAM, ~32 LUTs) + 256-bit valid vector
@@ -94,22 +94,23 @@ wire is_jmp_rel = (dec_cmd == `CMD_JMP) && (dec_cmdex == `CMDEX_JMP_Jv_STEP_0);
 wire is_call_rel= (dec_cmd == `CMD_CALL) && (dec_cmdex == `CMDEX_CALL_Jv_STEP_0);
 wire is_ret_near= (dec_cmd == `CMD_RET_near);
 
-wire is_rel8 = (dec_cmd == `CMD_LOOP) || (dec_cmd == `CMD_JCXZ) ||
-               (dec_cmd == `CMD_Jcc && !dec_prefix_2byte) ||
-               (is_jmp_rel && decoder[7:0] == 8'hEB);
+wire is_rel8 = !dec_prefix_2byte &&
+               ((decoder[7:4] == 4'h7) || (decoder[7:2] == 6'b111000) || (decoder[7:0] == 8'hEB));
 
 wire [31:0] imm_se =
     is_rel8              ? { {24{decoder[15]}}, decoder[15:8] } :
     (~dec_operand_32bit) ? { {16{decoder[23]}}, decoder[23:8] } :
                            decoder[39:8];
 
-wire [31:0] sum_eip    = dec_eip + imm_se;
+wire [3:0]  br_len     = is_rel8 ? 4'd2 : (dec_operand_32bit ? 4'd5 : 4'd3);
+wire [31:0] br_next_eip= eip + { 28'd0, dec_prefix_count + br_len };
+wire [31:0] sum_eip    = br_next_eip + imm_se;
 wire [31:0] rel_target = (~dec_operand_32bit) ? { 16'd0, sum_eip[15:0] } : sum_eip;
 wire [31:0] cand_target= is_ret_near ? ras_top : rel_target;
 
 wire cond_dir = r_vld ? r_cnt[1] : (imm_se[31] || (dec_cmd == `CMD_LOOP));
 
-wire target_ok = (cand_target <= cs_limit);
+wire target_ok = cs_limit_full && (cs_cache[`DESC_BIT_G] || !dec_operand_32bit);
 wire can_pred  = (ENABLE_BPRED != 0) && !tflag && !dec_gp_fault && !dec_ud_fault && !dec_pf_fault &&
                  !pr_reset && !dec_reset && target_ok;
 
@@ -148,7 +149,7 @@ always @(posedge clk) begin
 
             if (ENABLE_BPRED && dec_ready && !tflag && !dec_gp_fault && !dec_ud_fault && !dec_pf_fault) begin
                 if (is_call_rel) begin
-                    ras[ras_sp] <= dec_eip;
+                    ras[ras_sp] <= br_next_eip;
                     ras_sp      <= ras_sp + 3'd1;
                     if (ras_cnt < 4'd8) ras_cnt <= ras_cnt + 4'd1;
                 end else if (take_ret && can_pred) begin

@@ -531,6 +531,7 @@ wire        micro_busy;
 wire        dec_ready;
 
 wire [95:0] decoder;
+wire [3:0]  dec_prefix_count;
 wire        dec_operand_32bit;
 wire        dec_address_32bit;
 wire [1:0]  dec_prefix_group_1_rep;
@@ -582,6 +583,7 @@ decode decode_inst(
     
     .decoder                    (decoder),                  //output [95:0]
     .dec_eip                    (dec_eip),                  //output [31:0]
+    .dec_prefix_count           (dec_prefix_count),         //output [3:0]
     .dec_operand_32bit          (dec_operand_32bit),        //output
     .dec_address_32bit          (dec_address_32bit),        //output
     .dec_prefix_group_1_rep     (dec_prefix_group_1_rep),   //output [1:0]
@@ -615,7 +617,7 @@ bpred_unit #(
     .dec_operand_32bit      (dec_operand_32bit),
     .decoder                (decoder[39:0]),
     .eip                    (eip),
-    .dec_eip                (dec_eip),
+    .dec_prefix_count       (dec_prefix_count),
     .wr_br_resolve          (wr_br_resolve),
     .wr_br_taken            (wr_br_taken),
     .wr_br_idx              (wr_br_idx),

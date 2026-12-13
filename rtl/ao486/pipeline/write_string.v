@@ -85,10 +85,11 @@ assign wr_ecx_final = (wr_address_16bit)? { ecx[31:16], w_ecx[15:0] } : w_ecx;
 
 wire rep_last_or_empty = wr_prefix_group_1_rep != 0 && ecx_pred[1] &&
                          (wr_address_16bit || ecx_pred[2]);
+wire str8_ecx_hi_zero = wr_address_16bit || (ecx[31:16] == 16'd0);
+wire str8_last = str8_ecx_hi_zero && (ecx[15:3] == 13'd0) &&
+                 (wr_operand_16bit ? (ecx[2:0] == 3'd4) : (ecx[2:0] == 3'd2));
 assign wr_string_ignore = ~wr_str8 && rep_last_or_empty && !ecx_pred[0];
-assign wr_string_finish = wr_str8 ?
-    (wr_address_16bit ? (w_ecx[15:0] == 16'd0) : (w_ecx == 32'd0)) :
-    (rep_last_or_empty && ecx_pred[0]);
+assign wr_string_finish = wr_str8 ? str8_last : (rep_last_or_empty && ecx_pred[0]);
 
 assign wr_string_zf_finish =
      wr_string_finish ||

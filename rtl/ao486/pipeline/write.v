@@ -732,15 +732,15 @@ end
 assign write_rmw = cx8 || write_rmw_virtual || write_rmw_system_dword;
 
 // Stage 3 Experiment 2: 8-byte (2 x 32-bit) fast write burst for aligned REP MOVSW/D & STOSW/D
+// Low-level LUT checks (zero CARRY4) to avoid feeding carry chains into wr_busy.
 localparam ENABLE_FAST_STR_WR = 1'b1;
-wire [31:0] wr_edi_off_s8 = wr_address_16bit ? { 16'd0, edi[15:0] } : edi;
+wire        wr_es_full_s8 = es_cache[`DESC_BIT_G] ? (&es_cache[51:48] && &es_cache[15:0]) : (&es_cache[15:0]);
+wire        wr_edi_safe_s8 = wr_address_16bit ? (edi[15:3] != 13'h1FFF) : (es_cache[`DESC_BIT_G] && (edi[31:3] != 29'h1FFFFFFF));
 wire        wr_stos8_cnt_ok = wr_operand_16bit ?
     (wr_address_16bit ? (ecx[15:2] != 14'd0) : (ecx[31:2] != 30'd0)) :
     (wr_address_16bit ? (ecx[15:1] != 15'd0) : (ecx[31:1] != 31'd0));
 wire        wr_stos8_es_ok = es_cache_valid && (!es_cache[43] && !es_cache[42] && es_cache[41]) &&
-                             (es_base[2:0] == 3'b000) && (es_limit >= 32'd7) &&
-                             (wr_edi_off_s8 <= (es_limit - 32'd7)) &&
-                             (wr_edi_off_s8 <= (wr_address_16bit ? 32'h0000FFF7 : 32'hFFFFFFF7));
+                             (es_base[2:0] == 3'b000) && wr_es_full_s8 && wr_edi_safe_s8;
 wire        wr_stos8_en = ENABLE_FAST_STR_WR && (wr_cmd == `CMD_STOS) && (wr_prefix_group_1_rep != 2'd0) &&
                           ~wr_is_8bit && ~dflag && ~tflag && (dr7[7:0] == 8'd0) &&
                           (edi[2:0] == 3'b000) && wr_stos8_cnt_ok && wr_stos8_es_ok;

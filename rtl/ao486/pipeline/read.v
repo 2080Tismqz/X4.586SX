@@ -468,22 +468,21 @@ assign dst_reg_index =
 //------------------------------------------------------------------------------
 
 // Stage 3 Experiment 2: Fast aligned 8-byte REP MOVSW/MOVSD block path (toggleable)
+// Use low-level LUT checks (full 64KB or 4GB segment + not in last 8 bytes) to keep 0 CARRY4 on timing path.
 localparam ENABLE_FAST_STR = 1'b1;
 wire [31:0] rd_ds_base  = { ds_cache[63:56], ds_cache[39:16] };
-wire [31:0] rd_ds_limit = ds_cache[`DESC_BIT_G] ? { ds_cache[51:48], ds_cache[15:0], 12'hFFF } : { 12'd0, ds_cache[51:48], ds_cache[15:0] };
 wire [31:0] rd_es_base  = { es_cache[63:56], es_cache[39:16] };
-wire [31:0] rd_es_limit = es_cache[`DESC_BIT_G] ? { es_cache[51:48], es_cache[15:0], 12'hFFF } : { 12'd0, es_cache[51:48], es_cache[15:0] };
-wire [31:0] rd_esi_off  = rd_address_16bit ? { 16'd0, esi[15:0] } : esi;
-wire [31:0] rd_edi_off  = rd_address_16bit ? { 16'd0, edi[15:0] } : edi;
+wire        rd_ds_full  = ds_cache[`DESC_BIT_G] ? (&ds_cache[51:48] && &ds_cache[15:0]) : (&ds_cache[15:0]);
+wire        rd_es_full  = es_cache[`DESC_BIT_G] ? (&es_cache[51:48] && &es_cache[15:0]) : (&es_cache[15:0]);
+wire        rd_esi_safe = rd_address_16bit ? (esi[15:3] != 13'h1FFF) : (ds_cache[`DESC_BIT_G] && (esi[31:3] != 29'h1FFFFFFF));
+wire        rd_edi_safe = rd_address_16bit ? (edi[15:3] != 13'h1FFF) : (es_cache[`DESC_BIT_G] && (edi[31:3] != 29'h1FFFFFFF));
 wire        rd_str8_cnt_ok = rd_operand_16bit ?
     (rd_address_16bit ? (ecx[15:2] != 14'd0) : (ecx[31:2] != 30'd0)) :
     (rd_address_16bit ? (ecx[15:1] != 15'd0) : (ecx[31:1] != 31'd0));
 wire        rd_str8_ds_ok = (rd_prefix_group_2_seg == 3'd3) && ds_cache_valid && (ds_cache[43] || !ds_cache[42]) &&
-                            (rd_ds_base[2:0] == 3'b000) && (rd_ds_limit >= 32'd7) && (rd_esi_off <= (rd_ds_limit - 32'd7)) &&
-                            (rd_esi_off <= (rd_address_16bit ? 32'h0000FFF7 : 32'hFFFFFFF7));
+                            (rd_ds_base[2:0] == 3'b000) && rd_ds_full && rd_esi_safe;
 wire        rd_str8_es_ok = es_cache_valid && (!es_cache[43] && !es_cache[42] && es_cache[41]) &&
-                            (rd_es_base[2:0] == 3'b000) && (rd_es_limit >= 32'd7) && (rd_edi_off <= (rd_es_limit - 32'd7)) &&
-                            (rd_edi_off <= (rd_address_16bit ? 32'h0000FFF7 : 32'hFFFFFFF7));
+                            (rd_es_base[2:0] == 3'b000) && rd_es_full && rd_edi_safe;
 wire        rd_str8_en    = ENABLE_FAST_STR && (rd_cmd == `CMD_MOVS) && (rd_prefix_group_1_rep != 2'd0) &&
                             ~rd_is_8bit && ~dflag && ~tflag && (dr7[7:0] == 8'd0) &&
                             ~rd_mutex_busy_memory && ~rd_mutex_busy_ecx &&
