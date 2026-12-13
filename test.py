@@ -15,7 +15,7 @@ if not shutil.which("iverilog") or not shutil.which("vvp"):
 subprocess.run([sys.executable, str(ROOT / "sim" / "p5_sx_rom.py")], cwd=WORK, check=True)
 
 rtl_files = []
-for sub in ("rtl/ao486_common", "rtl/ao486", "rtl/ao486/memory", "rtl/ao486/pipeline"):
+for sub in ("rtl/common", "rtl/core", "rtl/core/memory", "rtl/core/pipeline"):
     rtl_files.extend(sorted((ROOT / sub).glob("*.v")))
 # Exclude defines.v / startup_default.v from direct compile list (included via `include)
 rtl_files = [f for f in rtl_files if f.name not in ("defines.v", "startup_default.v")]
@@ -25,9 +25,9 @@ rtl_files.append(ROOT / "sim" / "tb_x4586sx.v")
 out = WORK / "tb_x4586sx.vvp"
 cmd = [
     "iverilog", "-g2005", "-DSIMULATION",
-    "-I", str(ROOT / "rtl" / "ao486"),
-    "-I", str(ROOT / "rtl" / "ao486" / "autogen"),
-    "-I", str(ROOT / "rtl" / "ao486" / "commands"),
+    "-I", str(ROOT / "rtl" / "core"),
+    "-I", str(ROOT / "rtl" / "core" / "autogen"),
+    "-I", str(ROOT / "rtl" / "core" / "commands"),
     "-o", str(out),
     *(str(f) for f in rtl_files),
 ]
