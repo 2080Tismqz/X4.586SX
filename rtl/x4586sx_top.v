@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
 // X4.586SX - Integer-only i486/P5-class soft CPU wrapper (no x87 FPU)
-// Derived from ao486 (c) 2014 Aleksander Osman. Licensed under AGPL-3.0-only.
+// Derived from ao486 (c) 2014 Aleksander Osman (BSD-2-Clause). Licensed under Apache-2.0.
 module x4586sx (
     input               clk,
     input               rst_n,

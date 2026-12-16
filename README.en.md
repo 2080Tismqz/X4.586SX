@@ -53,4 +53,4 @@ Add all `.v` files under `rtl/core`, `rtl/common` and `rtl/x4586sx_top.v`, and a
 
 ## License
 
-Modified from `ao486` (BSD-2-Clause notices retained in original source files). Released under [AGPL-3.0-only](LICENSE).
+Modified from `ao486` (BSD-2-Clause notices retained in original source files). Released under [Apache-2.0](LICENSE).
